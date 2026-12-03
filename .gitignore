@@ -2,3 +2,12 @@
 **/logs/
 **/output/
 **/containers/
+*.log
+Rplots.pdf
+scripts/mutational_signatures_scripts/reference/
+scripts/mutational_signatures_scripts/plot_6_channels.R
+*.bam
+*.bai
+*.rds
+*.RData
+.Rhistory

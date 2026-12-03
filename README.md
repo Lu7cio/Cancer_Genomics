@@ -7,14 +7,17 @@ Multiqc report adjustments and and workflow proof read.
 
 ## Authors
 
-Guillermo Marín García, Endrinë Krasniqi, Mario Lucio Kummer
+Marin Garcia Guillermo, Edrinë Krasniqi, Mario Lucio Kummer
 
 ## Description
 
-The goal of this course project was to analyze cancer genomic data. Biological Samples: Whole-exome sequencing (WES) data from paired cell lines:
-Tumor: Triple-negative breast cancer HCC1395
-Normal: Matched normal tissue HCC1395 BL
+The goal of this course project was to analyze cancer genomic data.
 
+### Biological samples
+- **Part 1 (variant calling):** whole-exome sequencing (WES) data from paired cell lines
+  - Tumor: triple-negative breast cancer HCC1395
+  - Normal: matched normal HCC1395 BL
+- **Part 2 (mutational signatures):** primary tongue tumor `AD2881` and paired adjacent normal tongue tissue `AD2882`, from a patient with clinically early-stage (T2N0M0) tongue cancer (ENA `ERP147586`)
 
 ## Software and Tool Versions
 
@@ -29,7 +32,9 @@ All analyses were performed using fixed software versions.
 | samtools | 1.21 |
 | GATK | 4.6.2.0 |
 | bcftools | 1.19 |
+| R | TODO |
 
+TODO: signature packages (e.g. `MutationalPatterns`, `BSgenome`)
 
 ## Workflow of Analysis
 
@@ -129,7 +134,6 @@ All the scripts for this part of the are located in
    Here again for a better overview of the quality of the BAM files a mutliqc report was genrated. In fact one complete multiqc report from intial fastqc, fastp, fastqc after trimming, and the post-alignment quality control metrics was generated in this step. You can find in here `output/multiqc/`.
 
    - **Main findings**\
-   
 
 10. **BASE QUALITY SCORE RECALIBRATION (BQSR)** \
     Run [`10a_GATK_BaseRecalibrator_normal.sh`](scripts/variant_calling_scripts/10a_GATK_BaseRecalibrator_normal.sh)
@@ -204,7 +208,7 @@ of the BAM files generated in the preceding steps.**
     Performs somatic variant calling by comparing the tumor BAM against the matched normal BAM. It utilizes a germline resource (gnomAD) and a Panel of Normals (PoN) to accurately distinguish true somatic tumor mutations from inherited germline variants and technical sequencing artifacts.
 
     - **Main findings**\
-    The raw somatic variants were successfully called and saved in a compressed VCF file (`somatic_raw.vcf.gz`). 
+    The raw somatic variants were successfully called and saved in a compressed VCF file (`somatic_raw.vcf.gz`).
 
 17. **Variant Filtering and PASS Extraction** \
     Run [`17_GATK_FilterMutectCalls.sh`](scripts/variant_calling_scripts/17_GATK_FilterMutectCalls.sh) with GATK FilterMutectCalls and bcftools.
@@ -218,14 +222,40 @@ of the BAM files generated in the preceding steps.**
 
 ### Second Part: Mutational signatures
 
+All the scripts for this part are located in [`scripts/mutational_signatures_scripts/`](scripts/mutational_signatures_scripts/). Each step has a SLURM wrapper (`.sh`) that runs the matching R script (`.R`). Submit them in order with `sbatch myscript.sh`:
+
+1. **Install reference genomes** \
+   Run [`00_install_genomes.sh`](scripts/mutational_signatures_scripts/00_install_genomes.sh).
+
+   - **Description**\
+   TODO: what is installed (e.g. BSgenome hg38/hg19 package) and where. The installed reference files (~6 GB) are in `scripts/mutational_signatures_scripts/reference/` and are not tracked in git.
+
+2. **Mutational signatures on example data** \
+   Run [`01_signatures_examples.sh`](scripts/mutational_signatures_scripts/01_signatures_examples.sh), which calls [`01_signatures_examples.R`](scripts/mutational_signatures_scripts/01_signatures_examples.R).
+
+   - **Description**\
+   TODO
+
+   - **Main findings**\
+   TODO
+
+3. **Mutational signatures of the tongue tumor AD2881** \
+   Run [`02_signatures_AD2881.sh`](scripts/mutational_signatures_scripts/02_signatures_AD2881.sh), which calls [`02_signatures_AD2881.R`](scripts/mutational_signatures_scripts/02_signatures_AD2881.R).
+
+   - **Description**\
+   TODO
+
+   - **Main findings**\
+   TODO
+
 
 ## Folder Structure
 
 ```text
 Cancer_Genomics/
 ├── README.md
+├── .gitignore
 ├── containers/
-│   ├── bcftools.img
 │   ├── bwa-mem2.sif
 │   ├── gatk_4.6.2.0.sif
 │   └── multiqc_1.32.sif
@@ -239,8 +269,7 @@ Cancer_Genomics/
 │   ├── fastp/
 │   ├── fastqc/
 │   ├── GATK/
-│   │   ├── ApplyBQSR/
-│   │   └── Mutect2/
+│   │   └── ApplyBQSR/
 │   ├── multiqc/
 │   ├── quality_control_bam/
 │   │   ├── collect_hs_metrics/
@@ -253,7 +282,6 @@ Cancer_Genomics/
 │   ├── fastp/
 │   ├── fastqc/
 │   ├── GATK/
-│   │   └── Mutect2/
 │   ├── multiqc/
 │   ├── quality_control_bam/
 │   │   ├── collect_hs_metrics/
@@ -262,7 +290,12 @@ Cancer_Genomics/
 │   └── sort_samtools/
 └── scripts/
     ├── mutational_signatures_scripts/
-    │   └── test.sh
+    │   ├── 00_install_genomes.sh
+    │   ├── 01_signatures_examples.R
+    │   ├── 01_signatures_examples.sh
+    │   ├── 02_signatures_AD2881.R
+    │   ├── 02_signatures_AD2881.sh
+    │   └── reference/            (installed genomes, not tracked in git)
     └── variant_calling_scripts/
         ├── 01a_fastQC_raw_reads_normal.sh
         ├── 01b_fastQC_raw_reads_tumor.sh
@@ -293,10 +326,3 @@ Cancer_Genomics/
         ├── 16_GATK_Mutect2.sh
         └── 17_GATK_FilterMutectCalls.sh
 ```
-
-- `input/` contains the raw sequencing reads, reference-genome indexes and the provided bam files (Data provided by the Course).
-- `output/` contains results generated by the analysis workflow.
-- `logs/` contains SLURM standard-output and error logs.
-- `containers/` contains some extra containers used by the scripts.
-- `scripts/variant_calling_scripts/` contains the normal and tumor variant-calling workflow.
-- `scripts/mutational_signatures_scripts/` contains scripts for the second project part.
