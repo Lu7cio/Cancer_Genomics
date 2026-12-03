@@ -113,7 +113,7 @@ All the scripts for this part of the are located in
    GATK MarkDuplicates marks PCR duplicates (identical DNA fragments produced by over-amplification during library preparation) and optical duplicates (generated during sequencing cluster generation). These are marked since they do not represent independent molecurar sampling. If we leave them uncorrected it can arificallc inflate coverage and bias variant allele frequencies, leading to false-positive variant calls or distorted expression estimates. Makring let the downstream analysis/tools (e.g variant callers) decide if theses are inlincluded or ignored instead of removing them compeltely.
 
    - **Main findings**\
-   For the normal sample 6'113'950 reads were examined, which contained 10.6% non-optical duplicate reads (648'943), with only about 0.3% of duplicate pairs classified as optical duplicates (2'011). For the normal sample 7'956'714 reads were exampined, which contained 10.8% non-optical duplicate reads (856'347), with only about 0.3% of duplicate pairs classified as optical duplicates (2'571). Therefore the duplicate rate is acceptable.
+   For the normal sample 6'113'950 reads were examined, which contained 10.6% non-optical duplicate reads (648'943), with only about 0.3% of duplicate pairs classified as optical duplicates (2'011). For the tumor sample 7'956'714 reads were exampined, which contained 10.8% non-optical duplicate reads (856'347), with only about 0.3% of duplicate pairs classified as optical duplicates (2'571). Therefore the duplicate rate is acceptable.
 
 8. **Alignment metrics with GATK** \
    Run [`08a_GATK_CollectMultipleMetrics_normal.sh`](scripts/variant_calling_scripts/08a_GATK_CollectMultipleMetrics_normal.sh)
