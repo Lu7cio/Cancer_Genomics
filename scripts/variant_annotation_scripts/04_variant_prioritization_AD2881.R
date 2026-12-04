@@ -112,6 +112,12 @@ read_cancer_genes <- function(file) {
   onc_col <- grep("oncogene", names(cg), ignore.case = TRUE, value = TRUE)[1]
   tsg_col <- grep("suppressor", names(cg), ignore.case = TRUE, value = TRUE)[1]
   res <- data.table(SYMBOL = cg[[sym_col]])
+# OncoKB cancer gene list: one "Gene Type" column (ONCOGENE, TSG, ...)
+  type_col <- grep("^gene type$", names(cg), ignore.case = TRUE, value = TRUE)[1]
+  if (!is.na(type_col)) {
+    res[, CANCER_GENE_ROLE := cg[[type_col]]]
+    return(unique(res, by = "SYMBOL"))
+  }
   role <- rep("", nrow(cg))
   if (!is.na(onc_col)) role <- ifelse(tolower(cg[[onc_col]]) %in% c("yes", "true", "1"), "oncogene", role)
   if (!is.na(tsg_col)) role <- ifelse(tolower(cg[[tsg_col]]) %in% c("yes", "true", "1"),
