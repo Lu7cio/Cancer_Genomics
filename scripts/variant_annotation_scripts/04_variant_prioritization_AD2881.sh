@@ -4,7 +4,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --mem=8G
-#SBATCH --time=00:30:00
+#SBATCH --time=01:00:00
 #SBATCH --account=class-407009-ws-2026
 #SBATCH --output=/data/users/gmaringarcia/Cancer_Genomics/logs/variant_annotation/prioritization_%j.o
 #SBATCH --error=/data/users/gmaringarcia/Cancer_Genomics/logs/variant_annotation/prioritization_%j.e
@@ -25,10 +25,10 @@ mkdir -p "$OUT_DIR"
 
 module load R/4.3.2-foss-2021a
 
-# data.table is needed by the R script; install it in the user library if missing
-Rscript -e 'if (!requireNamespace("data.table", quietly = TRUE)) {
-  lib <- Sys.getenv("R_LIBS_USER"); dir.create(lib, recursive = TRUE, showWarnings = FALSE)
-  install.packages("data.table", lib = lib, repos = "https://cloud.r-project.org") }'
+# R packages needed by the R script; installed in the user library if missing
+Rscript -e 'lib <- Sys.getenv("R_LIBS_USER"); dir.create(lib, recursive = TRUE, showWarnings = FALSE)
+  for (p in c("data.table", "ggplot2")) if (!requireNamespace(p, quietly = TRUE))
+    install.packages(p, lib = lib, repos = "https://cloud.r-project.org")'
 
 Rscript "$SCRIPT_DIR/04_variant_prioritization_AD2881.R" \
   "$IN_DIR/02_VEP/AD2881_PASS_annotated.txt" \
