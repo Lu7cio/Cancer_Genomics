@@ -1,0 +1,110 @@
+# Variant annotation and prioritization of the tongue tumor AD2881
+
+Cancer Genomics course project, University of Bern, autumn 2026 — report of practical day 3 (group 5).
+
+Authors: Guillermo Marin Garcia, Edrinë Krasniqi, Mario Lucio Kummer.
+
+Somatic variants of the primary tongue squamous cell carcinoma `AD2881` (whole-genome sequencing, GATK best practices, GRCh38) were annotated with Ensembl VEP, reduced to a candidate list, compared with a curated list of cancer genes, and ranked to propose the three most relevant variants of the sample. The mutational signatures of the same tumor are covered in the day 4 report.
+
+## Data and tools
+
+| Item | Value |
+|---|---|
+| Input VCF | `/data/courses/cancergenomics/2026/VEP/input/Panagiotis_Chouvardas_2026/AD2881.PASS.vcf.gz` |
+| Reference | GRCh38 |
+| Cancer gene list | `cancerGeneList.txt` of the course (OncoKB) |
+| Ensembl VEP | 116 (course Apptainer container, offline cache) |
+| bcftools | 1.19 (course container) |
+| R | 4.3.2 with data.table and ggplot2 |
+
+All steps ran as SLURM jobs on the IBU cluster. Create `logs/variant_annotation/` once, then submit the scripts in order with `sbatch`.
+
+| Script | What it does |
+|---|---|
+| [`01_PASS_filter_AD2881.sh`](01_PASS_filter_AD2881.sh) | keeps `FILTER = PASS` variants and counts SNVs and indels per chromosome |
+| [`02_VEP_annotation_AD2881.sh`](02_VEP_annotation_AD2881.sh) | VEP annotation with `--everything`, `--pick` and ClinVar as custom annotation |
+| [`03_filter_vep_AD2881.sh`](03_filter_vep_AD2881.sh) | `filter_vep` with the filter recommended in the course |
+| [`04_variant_prioritization_AD2881.sh`](04_variant_prioritization_AD2881.sh) / [`.R`](04_variant_prioritization_AD2881.R) | summary plots, overlap with the cancer gene list, ranking of candidates |
+
+## Methods
+
+**PASS filter.** Only variants flagged `PASS` by FilterMutectCalls are annotated, so that calls rejected as artefacts, germline events or weak evidence are left out.
+
+**Annotation.** VEP was run offline against the GRCh38 cache. `--everything` adds the predicted impact (HIGH, MODERATE, LOW, MODIFIER), the variant class, SIFT and PolyPhen predictions, and gnomAD allele frequencies; ClinVar was added as a custom annotation (`CLNSIG`, `CLNREVSTAT`, `CLNDN`). `--pick` reports a single consequence per variant, the most severe one, so that each variant is counted once in the summaries instead of once per transcript.
+
+**Candidate filter.** A variant is kept if at least one of the following holds:
+
+- `IMPACT is HIGH or IMPACT is MODERATE`: the variant changes the protein (stop gained, frameshift, splice site, missense, in-frame indel). LOW and MODIFIER variants, such as synonymous, intronic and intergenic changes, rarely have a predictable effect on the protein.
+- `SIFT match deleterious or PolyPhen match probably_damaging`: the amino acid change is predicted to damage the protein by at least one of the two tools.
+- `ClinVar_CLNSIG match pathogenic`: the variant is already reported as pathogenic. Note that `match` is a substring test, so it also keeps `likely_pathogenic` and `conflicting_classifications_of_pathogenicity`.
+
+The three criteria are combined with OR on purpose. An impact-only filter would drop regulatory variants, which is exactly what would have happened to the TERT promoter mutation described below.
+
+**Ranking.** To order the candidates, each filtered variant received a simple score: +3 if the gene is in the cancer gene list, +2 for HIGH and +1 for MODERATE impact, +1 for SIFT deleterious, +1 for PolyPhen probably damaging, +2 for a pathogenic ClinVar class, +1 if the variant is rare or absent in gnomAD (below 0.1 %), and −2 if it is common in gnomAD (1 % or more), because a common variant in a somatic call set is more likely a germline variant that escaped the filters. The score is only a starting point; the final three variants were chosen by inspecting the evidence by hand.
+
+## Results
+
+**Variants and mutation burden.** All 4,878 variants of the provided VCF already carried `FILTER = PASS`, so the first step removed nothing; it was kept as a check and for the counts. VEP annotated 4,737 of them, 4,109 SNVs and 628 indels or other classes. The remaining 141 lie on decoy contigs (`chrUn_..._decoy`), which carry no annotation and were skipped.
+
+Over roughly 2,900 Mb of genome this corresponds to about 1.6 mutations per Mb. Exome studies of head and neck squamous cell carcinoma report non-synonymous mutation rates between 0.43 and 17.1 per Mb, with a mean of 3.3 (Stransky et al., *Science* 2011). A genome-wide rate and an exome rate are not directly comparable, but the value places AD2881 at the low end of what is expected for this tumor type. The low tumor cell content of the sample also reduces how many somatic variants can be called at all, so the figure is best read as a lower bound.
+
+![Consequences of all annotated variants](../../docs/variant_annotation/all_02_consequence.png)
+
+The consequence distribution is what a whole genome looks like: the vast majority of variants are intergenic or intronic, and only a small minority touch coding sequence.
+
+**Candidate filter.** 21 of the 4,737 annotated variants passed the filter, that is 0.4 %.
+
+![Consequences after filtering](../../docs/variant_annotation/filtered_02_consequence.png)
+
+**Cancer genes.** Five of the 21 candidates fall in genes of the OncoKB list used in the course:
+
+| Gene | Role in the list | Variant | Consequence / impact |
+|---|---|---|---|
+| TP53 | tumor suppressor | p.Arg213Ter | stop gained / HIGH |
+| TERT | oncogene | promoter C228T | upstream gene variant / MODIFIER |
+| FGFR1 | oncogene | p.Glu467Lys | missense / MODERATE |
+| CDKN2A | tumor suppressor | p.Thr18_Ala19del | in-frame deletion / MODERATE |
+| RNF213 | not specified | p.Asp2508Asn | missense / MODERATE |
+
+None of the 21 candidates has a gnomAD allele frequency of 1 % or more, so none of them looks like a germline variant that escaped the somatic filters.
+
+![SIFT and PolyPhen scores](../../docs/variant_annotation/all_08_sift_polyphen_scores.png)
+
+## Top three candidate variants
+
+| Gene (role) | Variant | Consequence / impact | SIFT / PolyPhen | ClinVar | gnomAD AF |
+|---|---|---|---|---|---|
+| TP53 (TSG) | chr17:7,674,894 G>A, c.637C>T, p.Arg213Ter | stop gained / HIGH | not applicable | Pathogenic | 1.4·10⁻⁶ |
+| TERT (oncogene) | chr5:1,295,113 G>A, promoter C228T | upstream gene variant / MODIFIER | not applicable | Likely pathogenic | 1.3·10⁻⁴ |
+| CDKN2A (TSG) | chr9:21,974,771, c.52_57del, p.Thr18_Ala19del | in-frame deletion / MODERATE | not applicable | absent | absent |
+
+**TP53 p.Arg213Ter.** A stop codon in the DNA-binding domain truncates the protein, so this tumor suppressor loses its function. ClinVar classifies the variant as pathogenic, among other conditions for squamous cell carcinoma of the head and neck, and it is almost absent from gnomAD. TP53 is the most frequently mutated gene in this tumor type: TCGA describes near universal loss-of-function TP53 mutations in smoking-related head and neck carcinomas (TCGA, *Nature* 2015). This is the strongest candidate of the sample.
+
+**TERT promoter C228T.** VEP labels this variant as an upstream gene variant with MODIFIER impact, and it passed the filter only through the ClinVar criterion. Its position corresponds to the C228T hotspot of the TERT promoter (chr5:1,295,228 in hg19), which creates a new ETS binding site; GABP binds there and reactivates TERT transcription, so the tumor cells maintain their telomeres and become immortal. The variant fits the site of the tumor particularly well, because TERT promoter mutations are frequent in oral cavity carcinoma and concentrate in the tongue (Killela et al., *PNAS* 2013; Chang et al., *Head & Neck* 2017). It is also a good illustration of why the filter combines three criteria: an impact-only filter would have discarded it.
+
+**CDKN2A p.Thr18_Ala19del.** An in-frame deletion of two residues in p16INK4a (canonical transcript ENST00000304494). CDKN2A is, together with TP53, the tumor suppressor most often inactivated in head and neck squamous cell carcinoma (TCGA, *Nature* 2015). The evidence here is weaker than for the other two variants: it is absent from ClinVar and gnomAD, and SIFT and PolyPhen do not score indels, so no in silico prediction is available. It was still preferred over the two remaining cancer-gene candidates, FGFR1 p.Glu467Lys (SIFT deleterious with low confidence, PolyPhen benign, ClinVar of uncertain significance) and RNF213 p.Asp2508Asn (tolerated and benign by both predictors), which look like passenger mutations.
+
+## Critical evaluation
+
+The three variants form a coherent picture of a head and neck squamous cell carcinoma: loss of two tumor suppressors that control the cell cycle and the DNA damage response, plus reactivation of telomerase. Several limits should be kept in mind.
+
+The filter is a blunt instrument. It reduced 4,737 variants to 21, but it is built on VEP impact classes and two in silico predictors, which disagree often and are not calibrated for cancer. Variants in regulatory regions are almost invisible to it; the TERT promoter mutation only survived because ClinVar happens to have an entry for it, and an equivalent mutation in a less studied promoter would have been lost.
+
+`--pick` keeps one consequence per variant, which makes the counts clean but hides variants that affect several genes or that have a milder consequence on the canonical transcript than on another one.
+
+Absence of evidence is not evidence of absence. CDKN2A has no ClinVar entry and no prediction scores, so its ranking rests on the gene rather than on the variant. Conversely, the ranking cannot see mechanisms that are not written in the VCF, such as promoter methylation of CDKN2A or copy number loss.
+
+Finally, the low tumor cell content of this sample means that variants present in only part of the tumor are called with few supporting reads or not called at all, so the list of 21 candidates is a conservative subset of what is really there.
+
+## Main output files
+
+| File | Content |
+|---|---|
+| `output/variant_annotation/01_PASS/AD2881_variant_counts.tsv` | variant counts before and after the PASS filter |
+| `output/variant_annotation/02_VEP/AD2881_PASS_annotated.txt` | annotated variants (VEP default format) |
+| `output/variant_annotation/02_VEP/AD2881_PASS_annotated_summary.html` | VEP summary report |
+| `output/variant_annotation/03_filter_vep/AD2881_PASS_annotated_filtered.txt` | the 21 candidates |
+| `output/variant_annotation/04_prioritization/key_numbers.tsv` | the key figures of this report |
+| `output/variant_annotation/04_prioritization/candidates_ranked.tsv` | candidates with their score, ordered |
+| `output/variant_annotation/04_prioritization/candidates_in_cancer_gene_list.tsv` | candidates in known cancer genes |
+| `output/variant_annotation/04_prioritization/plots/` | all summary plots |
