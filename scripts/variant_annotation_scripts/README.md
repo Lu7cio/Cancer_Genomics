@@ -30,7 +30,7 @@ All steps ran as SLURM jobs on the IBU cluster. Create `logs/variant_annotation/
 
 **PASS filter.** Only variants flagged `PASS` by FilterMutectCalls are annotated, so that calls rejected as artefacts, germline events or weak evidence are left out.
 
-**Annotation.** VEP was run offline against the GRCh38 cache. `--everything` adds the predicted impact (HIGH, MODERATE, LOW, MODIFIER), the variant class, SIFT and PolyPhen predictions, and gnomAD allele frequencies; ClinVar was added as a custom annotation (`CLNSIG`, `CLNREVSTAT`, `CLNDN`). `--pick` reports a single consequence per variant, the most severe one, so that each variant is counted once in the summaries instead of once per transcript.
+**Annotation.** VEP was run offline against the GRCh38 cache. `--everything` adds the predicted impact (HIGH, MODERATE, LOW, MODIFIER), the variant class, SIFT and PolyPhen predictions, and gnomAD allele frequencies; ClinVar was added as a custom annotation (`CLNSIG`, `CLNREVSTAT`, `CLNDN`). `--pick` reports a single consequence per variant, so that each variant is counted once in the summaries instead of once per transcript. It chooses the transcript by an ordered set of criteria (MANE Select, MANE Plus Clinical, canonical, APPRIS, TSL, biotype, CCDS) and only then by the rank of the consequence, so the consequence reported is not necessarily the most severe one across all transcripts of the gene.
 
 **Candidate filter.** A variant is kept if at least one of the following holds:
 
@@ -46,7 +46,7 @@ The three criteria are combined with OR on purpose. An impact-only filter would 
 
 **Variants and mutation burden.** All 4,878 variants of the provided VCF already carried `FILTER = PASS`, so the first step removed nothing; it was kept as a check and for the counts. VEP annotated 4,737 of them, 4,109 SNVs and 628 indels or other classes. The remaining 141 lie on decoy contigs (`chrUn_..._decoy`), which carry no annotation and were skipped.
 
-Over roughly 2,900 Mb of genome this corresponds to about 1.6 mutations per Mb. Exome studies of head and neck squamous cell carcinoma report non-synonymous mutation rates between 0.43 and 17.1 per Mb, with a mean of 3.3 (Stransky et al., *Science* 2011). A genome-wide rate and an exome rate are not directly comparable, but the value places AD2881 at the low end of what is expected for this tumor type. The low tumor cell content of the sample also reduces how many somatic variants can be called at all, so the figure is best read as a lower bound.
+Over roughly 2,900 Mb of genome this corresponds to about 1.6 mutations per Mb. Exome studies of head and neck squamous cell carcinoma report non-synonymous mutation rates between 0.43 and 17.1 per Mb, with a mean of 3.3 (Stransky et al., *Science* 2011). The two figures are not directly comparable: they count different regions of the genome and, in the exome studies, only non-synonymous changes. The comparison is given as an order of magnitude, not as a position within the published range. The low tumor cell content of the sample also reduces how many somatic variants can be called at all, so the figure is best read as a lower bound.
 
 ![Consequences of all annotated variants](../../docs/variant_annotation/all_02_consequence.png)
 
@@ -66,7 +66,7 @@ The consequence distribution is what a whole genome looks like: the vast majorit
 | CDKN2A | tumor suppressor | p.Thr18_Ala19del | in-frame deletion / MODERATE |
 | RNF213 | not specified | p.Asp2508Asn | missense / MODERATE |
 
-None of the 21 candidates has a gnomAD allele frequency of 1 % or more, so none of them looks like a germline variant that escaped the somatic filters.
+None of the 21 candidates has a gnomAD allele frequency of 1 % or more, so none of them is a common population variant. A rare germline variant cannot be ruled out on allele frequency alone, since pathogenic germline variants can be very rare or absent from gnomAD.
 
 ![SIFT and PolyPhen scores of the 21 filtered variants](../../docs/variant_annotation/filtered_08_sift_polyphen_scores.png)
 
