@@ -12,8 +12,12 @@
 # Annotate the PASS variants of AD2881 with Ensembl VEP 116 (course container,
 # offline cache) and ClinVar as custom annotation.
 #   --everything : SIFT, PolyPhen, gnomAD frequencies, VARIANT_CLASS, BIOTYPE, ...
-#   --pick       : one consequence per variant (the most severe), so every
-#                  variant is counted once in the summaries
+#   --pick       : one consequence per variant, so every variant is counted
+#                  once in the summaries. The transcript is chosen by an
+#                  ordered set of criteria (MANE Select, MANE Plus Clinical,
+#                  canonical, APPRIS, TSL, biotype, CCDS) and only then by the
+#                  rank of the consequence, so the reported consequence is not
+#                  necessarily the most severe one across all transcripts.
 # Default (non-tab) output: annotations are key=value pairs in the Extra
 # column; this format is read by filter_vep (step 03) and the R script (step 04).
 
